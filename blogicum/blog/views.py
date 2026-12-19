@@ -31,7 +31,7 @@ def filtered_select_posts(posts):
 
 def paginate_posts(request, posts):
     posts = posts.annotate(comment_count=Count('comments')).order_by(
-        '-pub_date', '-id'
+        *Post._meta.ordering, '-pk'
     )
     return Paginator(posts, POSTS_BY_PAGE).get_page(request.GET.get('page'))
 
@@ -98,16 +98,14 @@ def edit_profile(request):
 
 @login_required
 def create_post(request):
-    form = PostForm(
-        request.POST if request.method == 'POST' else None,
-        request.FILES if request.method == 'POST' else None,
-    )
-    if form.is_valid():
-        post = form.save(commit=False)
-        post.author = request.user
-        post.save()
-        return redirect('blog:profile', username=request.user.username)
-    return render(request, 'blog/create.html', {'form': form})
+    form = PostForm(request.POST or None, request.FILES or None)
+    if not form.is_valid():
+        return render(request, 'blog/create.html', {'form': form})
+
+    post = form.save(commit=False)
+    post.author = request.user
+    post.save()
+    return redirect('blog:profile', username=request.user.username)
 
 
 @login_required
@@ -116,14 +114,13 @@ def edit_post(request, post_id):
     if post.author != request.user:
         return redirect('blog:post_detail', post_id=post_id)
     form = PostForm(
-        request.POST if request.method == 'POST' else None,
-        request.FILES if request.method == 'POST' else None,
-        instance=post,
+        request.POST or None, request.FILES or None, instance=post,
     )
-    if form.is_valid():
-        form.save()
-        return redirect('blog:post_detail', post_id=post_id)
-    return render(request, 'blog/create.html', {'form': form})
+    if not form.is_valid():
+        return render(request, 'blog/create.html', {'form': form})
+
+    form.save()
+    return redirect('blog:post_detail', post_id=post_id)
 
 
 @login_required
