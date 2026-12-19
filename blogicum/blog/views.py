@@ -85,7 +85,10 @@ def profile(request, username):
 
 
 @login_required
-def edit_profile(request):
+def edit_profile(request, username):
+    if request.user.username != username:
+        return redirect('blog:profile', username=username)
+
     form = ProfileForm(
         request.POST if request.method == 'POST' else None,
         instance=request.user,
